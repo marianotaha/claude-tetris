@@ -274,6 +274,7 @@ function loop(ts) {
     }
   }
   draw();
+  if (gameOver) return; // endGame() pudo ejecutarse en lockPiece(): no reagendar
   animId = requestAnimationFrame(loop);
 }
 
