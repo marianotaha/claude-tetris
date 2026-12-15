@@ -40,6 +40,27 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
 
+// Tema: preferencia de la interfaz, no del estado de la partida (no se resetea en init()).
+const themeToggle = document.getElementById('theme-toggle');
+const themeColors = { grid: '', highlight: '' };
+
+function readThemeColors() {
+  const s = getComputedStyle(document.documentElement);
+  themeColors.grid = s.getPropertyValue('--grid').trim();
+  themeColors.highlight = s.getPropertyValue('--block-highlight').trim();
+}
+
+function setTheme(theme) {
+  if (theme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  else document.documentElement.removeAttribute('data-theme');
+  themeToggle.setAttribute('aria-checked', theme === 'light');
+  try { localStorage.setItem('theme', theme); } catch (e) {}
+  readThemeColors();
+  // Redibujar para que el canvas se actualice también en pausa o game over
+  if (current) draw();
+  if (next) drawNext();
+}
+
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
 
 function createBoard() {
@@ -163,13 +184,13 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   context.fillStyle = color;
   context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
   // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
+  context.fillStyle = themeColors.highlight;
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
   context.globalAlpha = 1;
 }
 
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  ctx.strokeStyle = themeColors.grid;
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -300,5 +321,16 @@ document.addEventListener('keydown', e => {
 });
 
 restartBtn.addEventListener('click', init);
+
+themeToggle.addEventListener('click', () => {
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  setTheme(isLight ? 'dark' : 'light');
+  themeToggle.blur(); // evita que Space/flechas activen el botón durante el juego
+});
+
+// Oscuro por defecto; se restaura la preferencia guardada si existe
+let savedTheme = null;
+try { savedTheme = localStorage.getItem('theme'); } catch (e) {}
+setTheme(savedTheme === 'light' ? 'light' : 'dark');
 
 init();
